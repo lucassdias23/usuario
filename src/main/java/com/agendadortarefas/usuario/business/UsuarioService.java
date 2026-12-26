@@ -1,10 +1,16 @@
 package com.agendadortarefas.usuario.business;
 
 import com.agendadortarefas.usuario.business.converter.UsuarioConverter;
+import com.agendadortarefas.usuario.business.dto.EnderecoDTO;
+import com.agendadortarefas.usuario.business.dto.TelefoneDTO;
 import com.agendadortarefas.usuario.business.dto.UsuarioDTO;
+import com.agendadortarefas.usuario.infrastructure.entity.Endereco;
+import com.agendadortarefas.usuario.infrastructure.entity.Telefone;
 import com.agendadortarefas.usuario.infrastructure.entity.Usuario;
 import com.agendadortarefas.usuario.infrastructure.exceptions.ConflictException;
 import com.agendadortarefas.usuario.infrastructure.exceptions.ResourceNotFoundException;
+import com.agendadortarefas.usuario.infrastructure.repository.EnderecoRepository;
+import com.agendadortarefas.usuario.infrastructure.repository.TelefoneRepository;
 import com.agendadortarefas.usuario.infrastructure.repository.UsuarioRepository;
 import com.agendadortarefas.usuario.infrastructure.security.JwtUtil;
 import lombok.RequiredArgsConstructor;
@@ -19,6 +25,8 @@ public class UsuarioService {
     private final UsuarioConverter usuarioConverter;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
+    private final EnderecoRepository enderecoRepository;
+    private final TelefoneRepository telefoneRepository;
 
     public UsuarioDTO salvaUsuario(UsuarioDTO usuarioDTO) {
         emailExiste(usuarioDTO.getEmail());
@@ -42,9 +50,16 @@ public class UsuarioService {
         return usuarioRepository.existsByEmail(email);
     }
 
-    public Usuario buscarUsuarioPorEmail(String email) {
-        return usuarioRepository.findByEmail(email).orElseThrow(() -> new ResourceNotFoundException("Email não encontrado" + email)
-        );
+
+    public UsuarioDTO buscarUsuarioPorEmail(String email) {
+
+        try {
+            return usuarioConverter.paraUsuarioDTO(usuarioRepository.findByEmail(email).orElseThrow(() ->
+                    new ResourceNotFoundException("Email não encontrado " + email)
+            ));
+        } catch (ResourceNotFoundException e) {
+            throw new ResourceNotFoundException("Email não encontrado " + email);
+        }
     }
 
     public void deletarUsuarioPorEmail(String email) {
@@ -63,6 +78,26 @@ public class UsuarioService {
 
         return usuarioConverter.paraUsuarioDTO(usuarioRepository.save(usuario));
 
+    }
+
+    public EnderecoDTO atualizaEndereco(Long idEndereco, EnderecoDTO enderecoDTO) {
+
+        Endereco entity = enderecoRepository.findById(idEndereco).orElseThrow(() ->
+                new ResourceNotFoundException("ID não encontrado " + idEndereco));
+
+        Endereco endereco = usuarioConverter.updateEndereco(enderecoDTO, entity);
+
+        return usuarioConverter.paraEnderecoDTO(enderecoRepository.save(endereco));
+    }
+
+    public TelefoneDTO atualizaTelefone(Long idTelefone, TelefoneDTO dto) {
+
+        Telefone entity = telefoneRepository.findById(idTelefone).orElseThrow(() ->
+                new ResourceNotFoundException("ID não encontrado " + idTelefone));
+
+        Telefone telefone = usuarioConverter.updateTelefone(dto, entity);
+
+        return usuarioConverter.paraTelefoneDTO(telefoneRepository.save(telefone));
     }
 
 }
