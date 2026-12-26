@@ -5,6 +5,7 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.stereotype.Service;
+
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
 
@@ -12,6 +13,7 @@ import java.util.Date;
 public class JwtUtil {
 
     private final String secretKey = "sua-chave-secreta-super-segura-que-deve-ser-bem-longa";
+
 
     public String generateToken(String username) {
         return Jwts.builder()
@@ -24,13 +26,13 @@ public class JwtUtil {
 
     public Claims extractClaims(String token) {
         return Jwts.parser()
-                .setSigningKey(Keys.hmacShaKeyFor(secretKey.getBytes(StandardCharsets.UTF_8))) // Define a chave secreta para validar a assinatura do token
+                .setSigningKey(Keys.hmacShaKeyFor(secretKey.getBytes(StandardCharsets.UTF_8)))
                 .build()
                 .parseClaimsJws(token)
                 .getBody();
     }
 
-    public String extractUsername(String token) {
+    public String extrairEmailToken(String token) {
         return extractClaims(token).getSubject();
     }
 
@@ -39,7 +41,8 @@ public class JwtUtil {
     }
 
     public boolean validateToken(String token, String username) {
-        final String extractedUsername = extractUsername(token);
+
+        final String extractedUsername = extrairEmailToken(token);
         return (extractedUsername.equals(username) && !isTokenExpired(token));
     }
 }
